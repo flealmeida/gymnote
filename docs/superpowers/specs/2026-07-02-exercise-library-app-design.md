@@ -34,8 +34,10 @@ Script Node/TypeScript (`scripts/prepare-data.ts`) que:
 
 1. Lê `exercises-dataset/data/exercises.json` (9,8 MB, 6 línguas).
 2. Mantém por exercício: `id`, `name`, `category`, `equipment`, `target`,
-   `secondary_muscles`, e apenas `instructions.en`.
-3. Divide as instruções (parágrafo corrido) em passos numerados — split por frase.
+   `secondary_muscles`, e apenas as instruções em inglês.
+3. Usa `instruction_steps.en` (o dataset já traz as instruções divididas em passos —
+   descoberto após a aprovação do design); split por frase de `instructions.en`
+   serve apenas de fallback.
 4. Escreve `assets/data/exercises.json` (~2 MB) que é embutido no bundle da app.
 
 O ficheiro original nunca é alterado; o script é re-executável.
