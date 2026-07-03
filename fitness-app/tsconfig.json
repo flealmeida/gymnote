@@ -2,7 +2,7 @@
   "extends": "expo/tsconfig.base",
   "compilerOptions": {
     "strict": true,
-    "types": ["jest"],
+    "types": ["jest"], // jest globals em ficheiros .test.ts; sem isto o tsc falha (TS2593)
     "paths": {
       "@/*": [
         "./src/*"
