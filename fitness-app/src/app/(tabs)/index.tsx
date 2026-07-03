@@ -44,6 +44,7 @@ export default function LibraryScreen() {
         {results.length === 1 ? "1 exercise" : `${results.length} exercises`}
       </Text>
       <FlatList
+        style={styles.list}
         data={results}
         keyExtractor={(item) => item.id}
         renderItem={({ item }) => <ExerciseCard exercise={item} />}
@@ -70,5 +71,6 @@ const styles = StyleSheet.create({
     color: "#111827",
   },
   count: { marginHorizontal: 16, marginTop: 6, marginBottom: 2, fontSize: 12, color: "#6B7280" },
+  list: { flex: 1 },
   listContent: { paddingBottom: 24 },
 });

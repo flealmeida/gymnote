@@ -34,7 +34,7 @@ export function FilterChips({ options, selected, onSelect, labelFor = (v) => v }
 }
 
 const styles = StyleSheet.create({
-  scroll: { flexGrow: 0 },
+  scroll: { flexGrow: 0, flexShrink: 0 },
   row: { paddingHorizontal: 16, paddingVertical: 4, gap: 8 },
   chip: {
     paddingHorizontal: 14,
