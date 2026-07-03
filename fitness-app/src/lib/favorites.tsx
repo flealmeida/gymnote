@@ -20,10 +20,11 @@ export function FavoritesProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     AsyncStorage.getItem(STORAGE_KEY)
       .then((json) => {
-        if (json) {
-          // junta o que estava guardado com toggles feitos antes do load terminar
-          setIds((prev) => Array.from(new Set([...JSON.parse(json), ...prev])));
-        }
+        if (!json) return;
+        const stored: string[] = JSON.parse(json); // um throw aqui cai no .catch
+        if (!Array.isArray(stored)) return;
+        // junta o que estava guardado com toggles feitos antes do load terminar
+        setIds((prev) => Array.from(new Set([...stored, ...prev])));
       })
       .catch(() => {
         // leitura falhou: assumir sem favoritos, nunca crashar
