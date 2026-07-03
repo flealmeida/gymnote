@@ -15,27 +15,33 @@ const FavoritesContext = createContext<FavoritesValue | null>(null);
 
 export function FavoritesProvider({ children }: { children: React.ReactNode }) {
   const [ids, setIds] = useState<string[]>([]);
+  const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     AsyncStorage.getItem(STORAGE_KEY)
       .then((json) => {
-        if (json) setIds(JSON.parse(json));
+        if (json) {
+          // junta o que estava guardado com toggles feitos antes do load terminar
+          setIds((prev) => Array.from(new Set([...JSON.parse(json), ...prev])));
+        }
       })
       .catch(() => {
         // leitura falhou: assumir sem favoritos, nunca crashar
-      });
+      })
+      .finally(() => setLoaded(true));
   }, []);
 
-  const toggle = useCallback((id: string) => {
-    setIds((prev) => {
-      const next = prev.includes(id)
-        ? prev.filter((x) => x !== id)
-        : [...prev, id];
-      AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(next)).catch(() => {
-        // escrita falhou: estado em memória mantém-se nesta sessão
-      });
-      return next;
+  useEffect(() => {
+    if (!loaded) return; // nunca gravar por cima do storage antes de o ler
+    AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(ids)).catch(() => {
+      // escrita falhou: estado em memória mantém-se nesta sessão
     });
+  }, [ids, loaded]);
+
+  const toggle = useCallback((id: string) => {
+    setIds((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+    );
   }, []);
 
   const isFavorite = useCallback((id: string) => ids.includes(id), [ids]);
