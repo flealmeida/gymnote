@@ -12,6 +12,7 @@ export function FilterChips({ options, selected, onSelect, labelFor = (v) => v }
     <ScrollView
       horizontal
       showsHorizontalScrollIndicator={false}
+      style={styles.scroll}
       contentContainerStyle={styles.row}
     >
       {options.map((option) => {
@@ -33,6 +34,7 @@ export function FilterChips({ options, selected, onSelect, labelFor = (v) => v }
 }
 
 const styles = StyleSheet.create({
+  scroll: { flexGrow: 0 },
   row: { paddingHorizontal: 16, paddingVertical: 4, gap: 8 },
   chip: {
     paddingHorizontal: 14,

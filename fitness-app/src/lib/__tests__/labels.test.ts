@@ -2,8 +2,8 @@ import { categoryColor, categoryLabel, equipmentLabel } from "../labels";
 
 describe("categoryLabel", () => {
   test("traduz categorias conhecidas", () => {
-    expect(categoryLabel("chest")).toBe("Peito");
-    expect(categoryLabel("upper legs")).toBe("Coxas");
+    expect(categoryLabel("chest")).toBe("Chest");
+    expect(categoryLabel("upper legs")).toBe("Thighs");
   });
   test("devolve o valor original se desconhecido", () => {
     expect(categoryLabel("mystery")).toBe("mystery");
@@ -12,8 +12,8 @@ describe("categoryLabel", () => {
 
 describe("equipmentLabel", () => {
   test("traduz equipamentos conhecidos", () => {
-    expect(equipmentLabel("body weight")).toBe("Peso corporal");
-    expect(equipmentLabel("dumbbell")).toBe("Halteres");
+    expect(equipmentLabel("body weight")).toBe("Body weight");
+    expect(equipmentLabel("dumbbell")).toBe("Dumbbell");
   });
   test("devolve o valor original se desconhecido", () => {
     expect(equipmentLabel("mystery machine")).toBe("mystery machine");

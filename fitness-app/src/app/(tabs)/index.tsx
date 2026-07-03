@@ -22,7 +22,7 @@ export default function LibraryScreen() {
     <View style={styles.container}>
       <TextInput
         style={styles.search}
-        placeholder="Pesquisar exercício..."
+        placeholder="Search exercises..."
         placeholderTextColor="#9CA3AF"
         value={query}
         onChangeText={setQuery}
@@ -41,7 +41,7 @@ export default function LibraryScreen() {
         labelFor={equipmentLabel}
       />
       <Text style={styles.count}>
-        {results.length === 1 ? "1 exercício" : `${results.length} exercícios`}
+        {results.length === 1 ? "1 exercise" : `${results.length} exercises`}
       </Text>
       <FlatList
         data={results}
