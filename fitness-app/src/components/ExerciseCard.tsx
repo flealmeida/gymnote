@@ -5,8 +5,7 @@ import { Exercise } from "../lib/types";
 
 export function ExerciseCard({ exercise }: { exercise: Exercise }) {
   return (
-    // TODO Task 9: remover o "as any" quando a rota /exercise/[id] existir
-    <Link href={`/exercise/${exercise.id}` as any} asChild>
+    <Link href={{ pathname: "/exercise/[id]", params: { id: exercise.id } }} asChild>
       <Pressable style={styles.card} android_ripple={{ color: "#E5E7EB" }}>
         <View
           style={[styles.dot, { backgroundColor: categoryColor(exercise.category) }]}
