@@ -1,2 +1,9 @@
-# dataset clonado (tem o seu proprio repo git; nunca commitado aqui)
-exercises-dataset/
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+.claude/
+.agent-tmp/
+*.tsbuildinfo
+docs/images-integrity.json
