@@ -2,7 +2,8 @@ export type Split = string;
 export interface Profile { id: string; name: string; email: string }
 export interface Exercise { id: string; split: Split; name: string; image_url: string; image_path?: string; order: number; favorite?: boolean; source_id?: string; source_split?: string; archived?: boolean }
 export interface Log { id: string; user_id: string; exercise_id: string; date: string; max_kg: number; reps: number; updated_at?: string }
-export interface Snapshot { profile: Profile; exercises: Exercise[]; logs: Log[]; images: Record<string, Blob> }
+export interface CustomSplit { id: string; name: string; exercise_ids: string[]; order: number }
+export interface Snapshot { profile: Profile; exercises: Exercise[]; logs: Log[]; images: Record<string, Blob>; customSplits?: CustomSplit[] }
 
 export function localDate(date = new Date()): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
@@ -51,15 +52,22 @@ export function formatExerciseName(filename: string): string {
     .replace(/-(?:female|male)(?=-|_|$)/gi, '').replace(/-version-\d+/gi, '')
     .replace(/[-_]/g, ' ').replace(/\bDumbell\b/g, 'Dumbbell').replace(/\s+/g, ' ').trim();
 }
-export const sortedExercises = (exercises: Exercise[], split: Split) => exercises.filter(ex => !ex.archived && ex.split === split).sort((a, b) => a.order - b.order || a.name.localeCompare(b.name));
-export function workoutExercises(exercises: Exercise[], split: Split, logs: Log[] = [], user = 'local'): Exercise[] {
+export function sortedExercises(exercises: Exercise[], split: Split, customSplits: CustomSplit[] = []): Exercise[] {
+  if (split.startsWith('custom:')) {
+    const ids = customSplits.find(item => `custom:${item.id}` === split)?.exercise_ids ?? [];
+    const byId = new Map(exercises.filter(ex => !ex.archived).map(ex => [ex.id, ex]));
+    return [...new Set(ids)].flatMap(id => byId.has(id) ? [byId.get(id)!] : []);
+  }
+  return exercises.filter(ex => !ex.archived && ex.split === split).sort((a, b) => a.order - b.order || a.name.localeCompare(b.name));
+}
+export function workoutExercises(exercises: Exercise[], split: Split, logs: Log[] = [], user = 'local', customSplits: CustomSplit[] = []): Exercise[] {
   const recent = new Map<string, Log>();
   for (const log of logs) {
     if (log.user_id !== user) continue;
     const previous = recent.get(log.exercise_id);
     recent.set(log.exercise_id, latestLog(previous ? [previous, log] : [log])!);
   }
-  return sortedExercises(exercises, split).sort((a, b) => {
+  return sortedExercises(exercises, split, customSplits).sort((a, b) => {
     const left = recent.get(a.id); const right = recent.get(b.id);
     if (left && right) return right.date.localeCompare(left.date) || (right.updated_at ?? '').localeCompare(left.updated_at ?? '');
     if (left || right) return left ? -1 : 1;

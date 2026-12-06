@@ -5,14 +5,51 @@ import type { Exercise } from './domain';
 
 const user = { id: '00000000-0000-4000-8000-000000000001', email: 'member@example.com', user_metadata: { name: 'Member' } };
 const exercise: Exercise = { id: 'exercise-123', name: 'Row', split: 'Back', image_url: '/row.webp', order: 0 };
-function fixture(handler: (url: URL, init: RequestInit) => Response) {
-  const fetcher = vi.fn(async (url: RequestInfo | URL, init?: RequestInit) => handler(new URL(String(url)), init ?? {}));
+function fixture(handler: (url: URL, init: RequestInit) => Response, customTables = false) {
+  const fetcher = vi.fn(async (url: RequestInfo | URL, init?: RequestInit) => {
+    const parsed = new URL(String(url));
+    if (!customTables && /\/rest\/v1\/custom_(?:splits|split_exercises)$/.test(parsed.pathname)) return json([]);
+    return handler(parsed, init ?? {});
+  });
   const client = createClient('https://gym.test', 'publishable-test', { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: fetcher } });
   return { repo: createCloudRepository(client, user), fetcher };
 }
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 
 describe('private cloud repository', () => {
+  it('reloads custom membership in its saved order without duplicating source exercises', async () => {
+    const seed = { ...exercise, source_id: '123', source_split: 'Back', favorite: false, archived: false };
+    const second = { ...seed, id: 'exercise-456', source_id: '456', source_split: 'Chest', split: 'Chest', name: 'Press', order: 1 };
+    const { repo } = fixture((url, init) => {
+      const table = url.pathname.split('/').at(-1);
+      if (table === 'profiles') return init.method === 'POST' ? json(null, 201) : json({ id: user.id, name: 'Member' });
+      expect(url.searchParams.get('user_id')).toBe(`eq.${user.id}`);
+      if (table === 'exercises') return json([seed, second].map(item => ({ ...item, user_id: user.id, sort_order: item.order })));
+      if (table === 'custom_splits') return json([{ user_id: user.id, id: 'mix', name: 'Upper body', sort_order: 2 }]);
+      if (table === 'custom_split_exercises') {
+        expect(url.searchParams.get('order')).toBe('split_id.asc,exercise_id.asc');
+        return json([{ user_id: user.id, split_id: 'mix', exercise_id: seed.id, sort_order: 1 }, { user_id: user.id, split_id: 'mix', exercise_id: second.id, sort_order: 0 }]);
+      }
+      return json([]);
+    }, true);
+    const snapshot = await repo.load([seed, second]);
+    expect(snapshot.customSplits).toEqual([{ id: 'mix', name: 'Upper body', exercise_ids: [second.id, seed.id], order: 2 }]);
+    expect(snapshot.exercises).toHaveLength(2);
+    expect(snapshot.exercises.find(ex => ex.id === second.id)?.split).toBe('Chest');
+  });
+  it('saves custom split membership atomically with the authenticated owner supplied by the RPC', async () => {
+    const custom = { id: '00000000-0000-4000-8000-000000000123', name: 'Upper body', exercise_ids: ['exercise-123'], order: 0 };
+    const { repo } = fixture((url, init) => {
+      expect(url.pathname).toBe('/rest/v1/rpc/save_custom_split');
+      expect(JSON.parse(String(init.body))).toEqual({ p_split_id: custom.id, p_name: custom.name, p_exercise_ids: custom.exercise_ids });
+      return json(custom);
+    });
+    expect(await repo.saveCustomSplit(custom)).toEqual(custom);
+  });
+  it('does not claim a custom split was saved after a rejected membership', async () => {
+    const { repo } = fixture(() => json({ message: 'foreign key violation', code: '23503' }, 409));
+    await expect(repo.saveCustomSplit({ id: 'custom', name: 'Upper body', exercise_ids: ['not-mine'], order: 0 })).rejects.toThrow();
+  });
   it('keeps the latest cloud image and favorite when another device saves an older editor', async () => {
     const current = { ...exercise, user_id: user.id, sort_order: 7, favorite: true, image_url: `upload:${exercise.id}`, image_path: `${user.id}/new-image` };
     const { repo } = fixture((url, init) => {

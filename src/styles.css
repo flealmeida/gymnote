@@ -35,6 +35,29 @@ svg { flex-shrink: 0; }
 .soft { color: var(--soft); }
 .small { font-size: 12px; }
 .full-width { width: 100%; }
+.brand-with-logo { gap: 5px; }
+.brand-with-logo img { display: block; object-fit: contain; border-radius: 5px; }
+.brand-symbol { width: 44px; height: 31px; }
+.brand-wordmark { width: 135px; height: 33px; }
+.create-custom-split { text-align: left; border-style: dashed; color: var(--soft); }
+.create-custom-split .split-pill-main > span { color: var(--muted); }
+.custom-split-dialog { width: min(calc(100% - 32px), 540px); }
+.custom-split-filters { display: flex; align-items: center; gap: 8px; }
+.custom-split-filters > label:first-child { flex: 1; position: relative; min-width: 0; }
+.custom-split-filters > label:first-child svg { position: absolute; top: 16px; left: 12px; color: var(--muted); }
+.custom-split-filters input { padding-left: 35px; margin: 0; font-size: 16px; }
+.custom-split-filters select { width: 125px; font-size: 14px; padding: 14px 8px; }
+.custom-exercise-picker { border: 1px solid var(--line); border-radius: 18px; padding: 6px; margin: 0; min-width: 0; max-height: 38dvh; overflow-y: auto; overscroll-behavior: contain; }
+.custom-exercise-option { position: relative; display: flex; align-items: center; gap: 11px; min-height: 74px; padding: 9px; border-radius: 13px; cursor: pointer; color: var(--text); }
+.custom-exercise-option.selected { background: rgb(109 38 31 / .55); }
+.custom-exercise-option:focus-within { outline: 2px solid var(--soft); outline-offset: -2px; }
+.custom-exercise-option input { position: absolute; width: 1px; min-height: 1px; height: 1px; margin: 0; padding: 0; border: 0; clip-path: inset(50%); overflow: hidden; }
+.custom-exercise-option .exercise-image { width: 48px; height: 48px; border-radius: 11px; flex: 0 0 48px; }
+.custom-exercise-option > span:not(.custom-check) { display: grid; gap: 5px; flex: 1; min-width: 0; }
+.custom-exercise-option strong { font-size: 13px; line-height: 1.4; }
+.custom-exercise-option small { font-size: 11px; color: var(--muted); }
+.custom-check { display: grid; place-items: center; width: 23px; height: 23px; flex-shrink: 0; border: 1px solid var(--line); border-radius: 7px; }
+.selected .custom-check { background: var(--accent); color: var(--background); border-color: var(--accent); }
 .home-greeting { font-size: 26px; letter-spacing: -.8px; }
 .account-switcher { display: flex; gap: 8px; overflow-x: auto; width: min(100% - 40px, 680px); margin: 0 auto; padding: 18px 0 0; scrollbar-width: thin; }
 .account-chip { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; max-width: 240px; min-height: 48px; padding: 5px 14px 5px 6px; border: 1px solid var(--line); background: rgb(26 12 18 / .7); border-radius: 50px; font-size: 12px; }

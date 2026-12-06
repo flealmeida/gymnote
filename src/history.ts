@@ -1,18 +1,18 @@
-import { latestLog, localDate, previousLog, sortedExercises, type Exercise, type Log, type Split } from './domain';
+import { latestLog, localDate, previousLog, sortedExercises, type Exercise, type Log, type Split, type CustomSplit } from './domain';
 
 export function historyDefaultSplit(exercises: Exercise[], logs: Log[], user: string): Split {
   const active = exercises.filter(ex => !ex.archived);
   const recent = latestLog(logs.filter(log => log.user_id === user && active.some(ex => ex.id === log.exercise_id)));
   return active.find(ex => ex.id === recent?.exercise_id)?.split ?? active[0]?.split ?? '';
 }
-export function historyExercises(exercises: Exercise[], logs: Log[], user: string, split: Split): Exercise[] {
+export function historyExercises(exercises: Exercise[], logs: Log[], user: string, split: Split, customSplits: CustomSplit[] = []): Exercise[] {
   const latest = new Map<string, Log>();
   for (const log of logs) {
     if (log.user_id !== user) continue;
     const previous = latest.get(log.exercise_id);
     latest.set(log.exercise_id, latestLog(previous ? [previous, log] : [log])!);
   }
-  return sortedExercises(exercises, split).sort((a, b) => {
+  return sortedExercises(exercises, split, customSplits).sort((a, b) => {
     const left = latest.get(a.id); const right = latest.get(b.id);
     if (!left) return right ? 1 : 0;
     if (!right) return -1;

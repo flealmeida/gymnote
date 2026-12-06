@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react';
-import { Dumbbell, Eye, EyeOff } from 'lucide-react';
+import { Eye, EyeOff } from 'lucide-react';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { accountEmailRedirect } from '../authRedirect';
+import { Brand } from './Brand';
 
 export function AuthScreen({ client, recovery = false, onRecovered, onCancel, onEmailLink, emailSlot }: { client: SupabaseClient; recovery?: boolean; onRecovered: () => void; onCancel?: () => void; onEmailLink?: () => void; emailSlot?: string }) {
   const [mode, setMode] = useState<'signin' | 'signup' | 'reset'>('signin');
@@ -44,7 +45,7 @@ export function AuthScreen({ client, recovery = false, onRecovered, onCancel, on
   }
   const title = recovery ? 'A fresh password.' : mode === 'reset' ? 'Back to your space.' : signup ? 'Make it yours.' : 'Good to see you.';
   return <main className="app-shell auth-screen">
-    <div className="brand"><span className="brand-mark"><Dumbbell size={17} /></span>gym note<span className="brand-dot">.</span></div>
+    <Brand />
     <section className="auth-panel glass">
       <p className="muted small">{onCancel ? 'ADD ANOTHER ACCOUNT' : 'YOUR GYM NOTE'}</p><h1>{title}</h1>
       <p className="muted auth-intro">{recovery ? 'Choose a new password for your account.' : mode === 'reset' ? 'We’ll email you a link to reset your password.' : 'Two numbers. Your progress, wherever you train.'}</p>

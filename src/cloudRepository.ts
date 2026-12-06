@@ -1,9 +1,11 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { logKey, type Exercise, type Log, type Profile, type Snapshot } from './domain';
+import { logKey, type Exercise, type Log, type Profile, type Snapshot, type CustomSplit } from './domain';
 import { reconcileCatalog } from './catalogSync';
 
 type Member = { id: string; email?: string; user_metadata?: { name?: string } };
 type ExerciseRow = Omit<Exercise, 'order'> & { user_id: string; sort_order: number };
+type CustomSplitRow = { user_id: string; id: string; name: string; sort_order: number };
+type MembershipRow = { user_id: string; split_id: string; exercise_id: string; sort_order: number };
 const bucket = 'exercise-images';
 const fromRow = ({ user_id: _owner, sort_order, ...exercise }: ExerciseRow): Exercise => ({ ...exercise, order: sort_order });
 const toRow = (exercise: Exercise, user: string): ExerciseRow => ({
@@ -21,11 +23,13 @@ export function createCloudRepository(client: SupabaseClient, user: Member) {
     if (error) throw error;
     return path;
   }
-  async function rows<T>(table: string, order: string): Promise<T[]> {
+  async function rows<T>(table: string, order: string, tie?: string): Promise<T[]> {
     const result: T[] = [];
     // Supabase's default response limit is 1,000 rows. History must not silently stop there.
     for (let offset = 0; ; offset += 500) {
-      const { data, error } = await client.from(table).select('*').eq('user_id', user.id).order(order).range(offset, offset + 499);
+      let query = client.from(table).select('*').eq('user_id', user.id).order(order);
+      if (tie) query = query.order(tie);
+      const { data, error } = await query.range(offset, offset + 499);
       if (error) throw error;
       result.push(...data as T[]);
       if (data.length < 500) return result;
@@ -68,14 +72,23 @@ export function createCloudRepository(client: SupabaseClient, user: Member) {
           if (error) throw error;
         }
       }
-      const [exerciseRows, logRows] = await Promise.all([rows<ExerciseRow>('exercises', 'id'), rows<Log>('logs', 'id')]);
+      const [exerciseRows, logRows, customRows, memberships] = await Promise.all([
+        rows<ExerciseRow>('exercises', 'id'), rows<Log>('logs', 'id'),
+        rows<CustomSplitRow>('custom_splits', 'id'), rows<MembershipRow>('custom_split_exercises', 'split_id', 'exercise_id'),
+      ]);
+      const customSplits: CustomSplit[] = customRows.map(split => ({ id: split.id, name: split.name, order: split.sort_order, exercise_ids: memberships.filter(item => item.split_id === split.id).sort((a, b) => a.sort_order - b.sort_order).map(item => item.exercise_id) }));
       const exercises = exerciseRows.map(fromRow);
       const images: Record<string, Blob> = {};
       await Promise.all(exercises.filter(ex => ex.image_path).map(async exercise => {
         const { data, error } = await client.storage.from(bucket).download(exercise.image_path!);
         if (!error && data) images[exercise.id] = data;
       }));
-      return { exercises, logs: logRows.map(log => ({ ...log, max_kg: Number(log.max_kg), id: logKey(log) })), profile: { ...profile, email: user.email ?? '' }, images };
+      return { exercises, logs: logRows.map(log => ({ ...log, max_kg: Number(log.max_kg), id: logKey(log) })), profile: { ...profile, email: user.email ?? '' }, images, customSplits };
+    },
+    async saveCustomSplit(split: CustomSplit): Promise<CustomSplit> {
+      const { data, error } = await client.rpc('save_custom_split', { p_split_id: split.id, p_name: split.name.trim(), p_exercise_ids: [...new Set(split.exercise_ids)] });
+      if (error) throw new Error(error.code === '23505' ? 'You already have a custom split with this name.' : 'Could not save your split. Check your connection and try again.');
+      return data as CustomSplit;
     },
     async saveLog(log: Log): Promise<void> {
       const { error } = await client.from('logs').upsert({
