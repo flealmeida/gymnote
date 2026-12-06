@@ -3,6 +3,7 @@ import { createSessionClient, hasSupabaseConfig } from './supabase';
 import { ACCOUNT_REGISTRY, createAccountManager } from './accountSessions';
 import { createCloudRepository } from './cloudRepository';
 import { AuthScreen } from './components/AuthScreen';
+import { Brand } from './components/Brand';
 const App = lazy(() => import('./App').then(module => ({ default: module.App })));
 const params = new URLSearchParams(window.location.search);
 const hasCallback = params.has('code') || params.has('error') || /(?:access_token|error)=/.test(window.location.hash);
@@ -23,7 +24,7 @@ function AccountRoot() {
   }, [accounts]);
   const active = state.active;
   const repository = useMemo(() => active ? createCloudRepository(active.client, active.user) : null, [active?.slot, active?.user.id, active?.client]);
-  if (!state.ready) return <main className="app-shell loading-screen"><h1>Opening your account…</h1></main>;
+  if (!state.ready) return <main className="app-shell loading-screen"><Brand /><h1>Opening your account…</h1></main>;
   if (state.recovery && active) return <AuthScreen client={active.client} recovery onRecovered={accounts.finishRecovery} emailSlot={active.slot} onEmailLink={() => accounts.prepareEmailLink(active.slot)} />;
   if (state.login) return <>
     {state.error && <p className="auth-root-error form-error" role="alert">{state.error}</p>}
@@ -33,7 +34,7 @@ function AccountRoot() {
   const choices = state.accounts.map(account => ({ slot: account.slot, email: account.user.email ?? 'Account' }));
   return <>
     {state.error && <p className="auth-root-error form-error" role="alert">{state.error}</p>}
-    <Suspense fallback={<main className="app-shell loading-screen"><h1>Opening your account…</h1></main>}>
+    <Suspense fallback={<main className="app-shell loading-screen"><Brand /><h1>Opening your account…</h1></main>}>
       <App key={`${active.slot}:${active.user.id}`} cloudRepository={repository} onSignOut={accounts.signOut}
         accounts={choices} activeSlot={active.slot} onSwitchAccount={accounts.switchAccount} onAddAccount={accounts.addAccount}
         onChangePassword={async (currentPassword, password) => {

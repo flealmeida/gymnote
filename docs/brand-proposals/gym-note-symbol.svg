@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="180" viewBox="12 8 256 180" fill="none">
+  <title>Gym Note — clean vector symbol proposal</title>
+  <g stroke="#B88960" stroke-width="6.5" stroke-linejoin="round">
+    <path d="M39 85H35C28.373 85 23 90.373 23 97S28.373 109 35 109H39Z" fill="#B88960"/>
+    <path d="M240 85H244C250.627 85 256 90.373 256 97S250.627 109 244 109H240Z" fill="#B88960"/>
+    <rect x="47" y="41" width="24" height="112" rx="12"/>
+    <rect x="207" y="41" width="24" height="112" rx="12"/>
+    <path d="M104 44L183 124M95 69L175 150"/>
+    <rect x="71" y="18" width="24" height="159" rx="12"/>
+    <rect x="183" y="18" width="24" height="159" rx="12"/>
+  </g>
+</svg>

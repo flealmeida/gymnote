@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="270" height="50" viewBox="5 18 270 50" fill="none">
+  <title>Gym Note — clean vector wordmark proposal</title>
+  <g stroke="#B88960" stroke-width="3.5" stroke-linejoin="round">
+    <path d="M37 29V51C37 59.284 31.628 65 24 65C19.5 65 15.5 63.5 12.5 60.5"/>
+    <path d="M37 40.5C37 33.596 31.404 28 24.5 28S12 33.596 12 40.5S17.596 53 24.5 53S37 47.404 37 40.5Z"/>
+    <path transform="translate(2.5 0)" d="M44 29L56 53M68 29L55 57C51.5 64.5 47.5 66 42 62"/>
+    <path d="M80 54V29M80 38.5C80 32.701 84.477 28 90 28S100 32.701 100 38.5V54M100 38.5C100 32.701 104.701 28 110.5 28S121 32.701 121 38.5V54"/>
+  </g>
+  <g stroke="#FFE2D2" stroke-width="3.5" stroke-linejoin="round">
+    <path d="M148 54V29M148 39.5C148 33.149 153.149 28 159.5 28S171 33.149 171 39.5V54"/>
+    <ellipse cx="194" cy="40.5" rx="12.5" ry="12.5"/>
+    <path d="M219 21V46C219 53.5 223.5 55.5 229 52M212 29H229"/>
+    <path d="M235 40.5H259C259 33.596 253.851 28 247.5 28S235 33.596 235 40.5S240.596 53 247.5 53C251.75 53 255.25 51.5 258 48.5"/>
+  </g>
+  <circle cx="269" cy="52" r="2.75" fill="#B88960"/>
+</svg>

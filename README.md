@@ -27,7 +27,7 @@ The production build includes a PWA manifest and app icons. Offline app loading 
 
 - Splits and exercises follow the `Images` folders: Arms (6), Back (13), Chest (6), Core (6), Glutes (11), Legs (7), Shoulders (8).
 - Create custom split at the end of the list combines existing exercises from any source split. Search or filter the picker; Edit split changes its name and selection. Custom splits are private, synced lists of references: each exercise keeps the same history, favorite and daily entry wherever it appears. Custom splits also appear in history and the calendar's dated logger.
-- The supplied symbol and wordmark have transparent SVG outlines in the header and login, with no embedded bitmap/background. The app icon uses the same vector symbol and transparent PNG launcher fallbacks; original supplied PNGs remain preserved.
+- The approved symbol and wordmark use clean geometric SVG curves in the header, login and all loading phases, with no embedded bitmap/background or font dependency. The wordmark includes the approved spacing adjustment to the y. The app icon uses the same vector symbol and transparent PNG launcher fallbacks; original supplied PNGs remain preserved.
 - One record per exercise per device-local calendar date. Save again to update today's entry.
 - Previous session reference, exercise history, personal best, daily-session count and weight chart.
 - History split tabs default to the latest trained split, with the most recently performed exercises first. The calendar button opens a horizontally scrollable week; a selected day shows all its logged exercises across splits.
