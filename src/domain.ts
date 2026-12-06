@@ -1,6 +1,6 @@
 export type Split = string;
 export interface Profile { id: string; name: string; email: string }
-export interface Exercise { id: string; split: Split; name: string; image_url: string; order: number; favorite?: boolean; source_id?: string; source_split?: string; archived?: boolean }
+export interface Exercise { id: string; split: Split; name: string; image_url: string; image_path?: string; order: number; favorite?: boolean; source_id?: string; source_split?: string; archived?: boolean }
 export interface Log { id: string; user_id: string; exercise_id: string; date: string; max_kg: number; reps: number; updated_at?: string }
 export interface Snapshot { profile: Profile; exercises: Exercise[]; logs: Log[]; images: Record<string, Blob> }
 

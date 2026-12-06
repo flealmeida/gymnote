@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, Check, ChevronLeft, ChevronRight, Dumbbell, History as HistoryIcon, Plus, SlidersHorizontal, Star } from 'lucide-react';
 import { CATALOG, SPLITS } from './catalog';
 import { daysAgo, latestLog, localDate, upsertLog, workoutExercises, type Exercise, type Log, type Profile, type Snapshot, type Split } from './domain';
 import { createRepository } from './storage';
+import type { CloudRepository } from './cloudRepository';
 import { ExerciseImage } from './components/ExerciseImage';
 import { History } from './components/History';
 import { LogDialog } from './components/LogDialog';
@@ -12,8 +13,7 @@ import { HistoryBrowser, initialHistoryView, type HistoryViewState } from './com
 import { DayLogDialog } from './components/DayLogDialog';
 import { EntryActions } from './components/EntryActions';
 
-export function App() {
-  const repository = useMemo(() => createRepository(), []);
+export function App({ cloudRepository: repository, onSignOut }: { cloudRepository: CloudRepository; onSignOut: () => Promise<void> }) {
   const [data, setData] = useState<Snapshot | null>(null);
   const [loadError, setLoadError] = useState(false);
   const [hash, setHash] = useState(window.location.hash || '#/');
@@ -27,6 +27,34 @@ export function App() {
   const [message, setMessage] = useState('');
   const [historyView, setHistoryView] = useState<HistoryViewState>(initialHistoryView);
   const [favoriting, setFavoriting] = useState<string | null>(null);
+  const [deviceData, setDeviceData] = useState<Snapshot | null>(null);
+  const revision = useRef(0);
+  useEffect(() => {
+    let active = true; let refreshing = false;
+    const refresh = async () => {
+      if (document.hidden || refreshing || logging || managing || dayPicker || entryMenu || account || favoriting) return;
+      const version = revision.current; refreshing = true;
+      try {
+        const snapshot = await repository.load(CATALOG);
+        if (active && revision.current === version) setData(snapshot);
+      } catch { if (active) setMessage('Could not refresh. Your saved history is safe.'); }
+      finally { refreshing = false; }
+    };
+    window.addEventListener('focus', refresh);
+    document.addEventListener('visibilitychange', refresh);
+    return () => { active = false; window.removeEventListener('focus', refresh); document.removeEventListener('visibilitychange', refresh); };
+  }, [repository, logging, managing, dayPicker, entryMenu, account, favoriting]);
+  useEffect(() => {
+    let active = true;
+    const local = createRepository();
+    local.hasImportedHistory().then(imported => imported ? null : local.load(CATALOG)).then(snapshot => {
+      if (active && snapshot && (snapshot.logs.length || snapshot.exercises.some(ex => {
+        const seed = CATALOG.find(item => item.source_id === ex.source_id || item.id === ex.id);
+        return ex.favorite || ex.image_url.startsWith('upload:') || (seed && (ex.name !== seed.name || ex.split !== seed.split || ex.order !== seed.order));
+      }))) setDeviceData(snapshot);
+    }).catch(() => { /* An unavailable old browser database must not block cloud access. */ });
+    return () => { active = false; };
+  }, []);
   useEffect(() => {
     let active = true;
     repository.load(CATALOG).then(snapshot => { if (active) setData(snapshot); }).catch(() => { if (active) setLoadError(true); });
@@ -56,7 +84,7 @@ export function App() {
   const profile = data?.profile;
   useEffect(() => { document.title = `${historyExercise?.name ?? split ?? (historyTab ? 'History' : 'Train')} · Gym Note`; }, [historyExercise?.name, split, historyTab]);
 
-  if (!data || !profile) return <main className="app-shell loading-screen"><div className="brand"><Dumbbell size={23} /> Gym Note</div><h1>{loadError ? 'Your storage is unavailable.' : 'A little space for your progress.'}</h1><p className="muted">{loadError ? 'Allow browser storage and reload to keep your entries safely on this device.' : 'Opening your gym note…'}</p>{loadError && <button className="primary" onClick={() => location.reload()}>Try again</button>}</main>;
+  if (!data || !profile) return <main className="app-shell loading-screen"><div className="brand"><Dumbbell size={23} /> Gym Note</div><h1>{loadError ? 'Could not open your history.' : 'A little space for your progress.'}</h1><p className="muted">{loadError ? 'Check your connection and try again. Your saved entries are safe.' : 'Opening your gym note…'}</p>{loadError && <><button className="primary" onClick={() => location.reload()}>Try again</button><button className="text-button" onClick={() => { void onSignOut().catch(() => setMessage('Could not sign out. Please try again.')); }}>Sign out</button></>}</main>;
 
   const logs = data.logs.filter(log => log.user_id === profile.id);
   const activeExercises = data.exercises.filter(ex => !ex.archived && SPLITS.includes(ex.split));
@@ -72,30 +100,42 @@ export function App() {
   async function saveLog(log: Log) {
     const saved = { ...log, updated_at: new Date().toISOString() };
     try { await repository.saveLog(saved); }
-    catch { throw new Error('Could not save on this device. Your values are still here. Please try again.'); }
+    catch { throw new Error('Could not save. Check your connection and try again. Your values are still here.'); }
+    revision.current++;
     setData(previous => previous ? { ...previous, logs: upsertLog(previous.logs, saved) } : previous);
     setLogging(null); setToday(localDate()); setMessage('Saved. You’re good to go.');
   }
   async function saveExercise(exercise: Exercise, image?: Blob) {
-    await repository.saveExercise(exercise, image);
-    setData(previous => previous ? { ...previous, exercises: [...previous.exercises.filter(ex => ex.id !== exercise.id), exercise], images: image ? { ...previous.images, [exercise.id]: image } : previous.images } : previous);
+    const saved = await repository.saveExercise(exercise, image);
+    revision.current++;
+    setData(previous => previous ? { ...previous, exercises: [...previous.exercises.filter(ex => ex.id !== exercise.id), saved], images: image ? { ...previous.images, [exercise.id]: image } : previous.images } : previous);
   }
   async function deleteEntry(log: Log) {
     await repository.deleteLog(log);
+    revision.current++;
     setData(previous => previous ? { ...previous, logs: previous.logs.filter(entry => !(entry.user_id === log.user_id && entry.exercise_id === log.exercise_id && entry.date === log.date)) } : previous);
     setEntryMenu(null); setMessage('Entry deleted.');
   }
   async function saveOrder(exercises: Exercise[]) {
     await repository.saveOrder(exercises);
+    revision.current++;
     const changed = new Map(exercises.map(ex => [ex.id, ex]));
     setData(previous => previous ? { ...previous, exercises: previous.exercises.map(ex => changed.get(ex.id) ?? ex) } : previous);
   }
-  async function saveProfile(next: Profile) { await repository.saveProfile(next); setData(previous => previous ? { ...previous, profile: next } : previous); setAccount(false); setMessage('Name updated.'); }
+  async function saveProfile(next: Profile) { await repository.saveProfile(next); revision.current++; setData(previous => previous ? { ...previous, profile: next } : previous); setAccount(false); setMessage('Name updated.'); }
+  async function importDeviceData() {
+    if (!deviceData) return;
+    const snapshot = await repository.importLocal(deviceData, CATALOG);
+    revision.current++;
+    setData(snapshot); setDeviceData(null); setMessage('Device history imported.');
+    await createRepository().markHistoryImported();
+  }
   async function toggleFavorite(exercise: Exercise) {
     if (favoriting) return;
     setFavoriting(exercise.id);
     try {
       const updated = await repository.setFavorite(exercise.id, !exercise.favorite);
+      revision.current++;
       setData(previous => previous ? { ...previous, exercises: previous.exercises.map(ex => ex.id === updated.id ? updated : ex) } : previous);
       setMessage(updated.favorite ? 'Favorite saved.' : 'Removed from favorites.');
     } catch { setMessage('Could not save your favorite. Please try again.'); }
@@ -106,13 +146,14 @@ export function App() {
   return <>
     <a className="skip-link" href="#main" onClick={event => { event.preventDefault(); document.getElementById('main')?.focus(); }}>Skip to content</a>
     <main id="main" tabIndex={-1} className={`app-shell ${split ? 'split-screen' : ''}`}>
-      <div className={`brand-row ${historyIndex ? 'history-brand-row' : ''}`}><a className="brand" href="#/" aria-label="Gym Note home"><span className="brand-mark"><Dumbbell size={17} strokeWidth={1.8} /></span>gym note<span className="brand-dot">.</span></a>{historyIndex ? <button className="avatar" onClick={() => setAccount(true)} aria-label="Open your account">{initials}</button> : <span className="device-status"><span className="status-dot" /> Saved on this device</span>}</div>
+      <div className={`brand-row ${historyIndex ? 'history-brand-row' : ''}`}><a className="brand" href="#/" aria-label="Gym Note home"><span className="brand-mark"><Dumbbell size={17} strokeWidth={1.8} /></span>gym note<span className="brand-dot">.</span></a>{historyIndex ? <button className="avatar" onClick={() => setAccount(true)} aria-label="Open your account">{initials}</button> : <span className="device-status"><span className="status-dot" /> Saved to your account</span>}</div>
       {!historyIndex && <header className="page-header"><div className="heading-text">
         {split ? <><a className="back-link" href="#/"><ChevronLeft size={17} /> Splits</a><h1>{split}</h1></> : historyExercise ? <><a className="back-link" href="#/history"><ChevronLeft size={17} /> History</a><h1 className="exercise-title">{historyExercise.name}</h1></> : <><p className="greeting">Hi, {profile.name.trim().split(/\s+/)[0]}</p><h1>Pick your split<span className="accent-dot">.</span></h1></>}
       </div><div className="header-actions"><button className="avatar" onClick={() => setAccount(true)} aria-label="Open your account">{initials}</button></div></header>}
       {historyIndex && <h1 className="sr-only">History</h1>}
 
       {!split && !historyTab && <>
+        {deviceData && <button className="device-import-notice glass" onClick={() => setAccount(true)}>Your device history is ready to import <ChevronRight size={17} /></button>}
         <a className="session-hero" href={`#/split/${recentSplit ?? SPLITS[0]}`}><div><span className="hero-caption">{recentSplit ? 'Last session' : 'Your next session'}</span><h2>{recentSplit ?? 'Keep it simple.'}</h2><p>{recent ? daysAgo(recent.date) : 'Two numbers. Then get on with your day.'}</p></div><span className="hero-action" aria-hidden="true"><ArrowUpRight size={25} /></span></a>
         <div className="section-heading home-section-heading"><h2>Your splits</h2><span className="muted small">Go at your own pace.</span></div>
         <div className="split-list">{SPLITS.map(name => { const last = lastForSplit(name); const count = activeExercises.filter(ex => ex.split === name).length; return <a className="split-pill glass" href={`#/split/${name}`} key={name}><span className="split-pill-main"><strong>{name}</strong><span>{count} {count === 1 ? 'exercise' : 'exercises'}</span></span><span className="split-recency">{last ? daysAgo(last.date) : 'Not logged yet'}<ChevronRight size={17} /></span></a>; })}</div>
@@ -142,6 +183,6 @@ export function App() {
     {dayPicker && !logging && <DayLogDialog date={dayPicker.date} split={dayPicker.split} exercises={data.exercises} logs={logs} user={profile.id} images={imageUrls} onClose={() => setDayPicker(null)} onSplit={split => setDayPicker(previous => previous ? { ...previous, split } : previous)} onExercise={exercise => setLogging({ exercise, allowDate: true, initialDate: dayPicker.date })} />}
     {entryMenu && <EntryActions exercise={entryMenu.exercise} log={entryMenu.log} onClose={() => setEntryMenu(null)} onEdit={() => { setLogging({ exercise: entryMenu.exercise, allowDate: true, initialDate: entryMenu.log.date, dateReadOnly: true }); setEntryMenu(null); }} onDelete={() => deleteEntry(entryMenu.log)} />}
     {managing && <ManageDialog split={managing} exercises={data.exercises} images={imageUrls} onClose={() => setManaging(null)} onSave={saveExercise} onReorder={saveOrder} />}
-    {account && <ProfileDialog profile={profile} onClose={() => setAccount(false)} onSave={saveProfile} />}
+    {account && <ProfileDialog profile={profile} onClose={() => setAccount(false)} onSave={saveProfile} onSignOut={onSignOut} onImport={deviceData ? importDeviceData : undefined} />}
   </>;
 }

@@ -8,10 +8,11 @@ Requires Node.js 22.12+ and npm.
 
 ```sh
 npm install
+cp .env.example .env.local
 npm run dev
 ```
 
-Open the localhost address printed by Vite. For a phone on the same Wi-Fi, use the Network address printed by Vite. Persistent local storage works there, but installation/service workers require HTTPS (or localhost).
+Fill the two public Supabase variables in `.env.local` before starting. Open the localhost address printed by Vite. For a phone on the same Wi-Fi, use the Network address printed by Vite. Add that origin to Supabase Auth's Redirect URLs for confirmation and recovery links. Use HTTPS for a deployed app.
 
 ```sh
 npm test
@@ -20,7 +21,7 @@ npm run build
 npm run preview
 ```
 
-The production build includes a PWA manifest and app icons. Offline app loading has been deferred at the user's request; no service worker is registered. Local entries still persist between normal page reloads.
+The production build includes a PWA manifest and app icons. Offline app loading and offline sync have been deferred at the user's request; no service worker is registered. Saving requires a connection and reports failures without clearing the entered values.
 
 ## Prototype scope
 
@@ -33,21 +34,38 @@ The production build includes a PWA manifest and app icons. Offline app loading 
 - Hold an entry (or use its visible … button/right-click) in calendar or exercise history to edit or delete it. Editing keeps the original date; deletion requires confirmation and only removes that dated entry.
 - Training splits show executed exercises by recency first, then unlogged favorites and the remaining exercises. Recorded-today cards have a stronger background; last values and Tap to log are centered.
 - Add/edit exercises, upload images, and reorder with the Manage action.
-- Local profile and IndexedDB storage. No fabricated training history.
+- Email/password signup and login, email confirmation, password recovery, profile-name editing and sign out.
+- Private account data in Supabase: logs, favorites, ordering, edited exercises and uploaded images. The app reloads account data on opening and when returning to the tab, without interrupting an open logging form.
+- Optional device-history import from the original IndexedDB prototype. Existing cloud entries win date conflicts; local customizations merge into unchanged catalog defaults. Original device records remain intact. No fabricated training history.
 
-This phase has **no authentication or cloud sync**. Entries and image uploads belong to the current browser/device. Clearing site data removes them; separate devices do not share data. Do not treat the prototype profile as a secure account. Supabase email/password authentication, per-user access policies, and sync are the next phase; no Supabase secrets are included.
+Each user signs in to their own account. Database RLS and composite ownership foreign keys enforce private data; a user cannot attach a log to another user's exercise. Uploaded images live in a private bucket under their user's ID. No administrative keys or user passwords belong in this repository.
 
-Exercise images and split folders are read at build time without modifying the originals. Rebuild (or restart Vite during development) after reorganizing folders. Existing installations reconcile bundled exercises by their numeric asset ID, preserving log references, favorites, edits and uploaded images across folder moves. Removed assets leave the active catalog while their entries remain accessible through calendar history. Custom exercises from retired Push/Pull groups move to Chest/Back and remain editable through Manage. `src/storage.ts` is the persistence boundary for the later backend integration.
+Exercise images and split folders are read at build time without modifying the originals. Rebuild (or restart Vite during development) after reorganizing folders. Existing installations reconcile bundled exercises by their numeric asset ID, preserving log references, favorites, edits and uploaded images across folder moves. Removed assets leave the active catalog while their entries remain accessible through calendar history. Custom exercises from retired Push/Pull groups move to Chest/Back and remain editable through Manage.
 
-Supabase URL and publishable key are stored in the Git-ignored `.env.local`; `.env.example` lists the variable names. They are reserved for the next integration phase and are not yet used by the app. No administrative keys are needed in the frontend.
+Supabase URL and publishable key are stored in the Git-ignored `.env.local`; `.env.example` lists the variable names. Configure both in the deployment build environment too. No administrative keys are needed in the frontend. The initial schema and follow-up reorder function were applied to project `bdixzopjuptsxwjsygcm` through MCP migrations; `supabase/schema.sql` records the resulting schema. Do not reapply it to an initialized project.
+
+Auth URL configuration currently targets `http://127.0.0.1:4174`; redirect allowlist includes that origin and `http://localhost:4174`. Update Site URL and the allowlist when deploying. Email confirmation remains enabled. Supabase's optional leaked-password protection is disabled; it requires Pro or higher and was not enabled as part of this integration.
+
+`supabase/isolation-test.sql` checks two temporary user identities inside a transaction that rolls back: private reads/writes/images, daily upserts, foreign keys, positive reps, ownership reassignment, reorder RPC and anonymous access. The hosted checks passed. Run only on a development project. Repository contract tests also cover pagination beyond 1,000 logs, failed saves, device import and concurrent stale exercise editors. Browser checks cover logged-out routing, required-field validation and signup/signin forms. A real user's email confirmation and password recovery require that user's inbox.
+
+## Publish on GitHub Pages
+
+The workflow `.github/workflows/pages.yml` tests, builds and deploys this branch automatically. Supabase URL and publishable key are public browser configuration supplied in that workflow; no administrative credentials are committed. The Vite base path is `/gymnote/` in GitHub Actions and `/` locally.
+
+1. In `flealmeida/gymnote`, open Settings → Pages and set Source to GitHub Actions.
+2. In Actions, run **Publish Gym Note**, or push a change to `codex/gym-note-prototype`.
+3. In Supabase Auth URL Configuration, set Site URL to `https://flealmeida.github.io/gymnote/` and add `https://flealmeida.github.io/gymnote/**` to Redirect URLs. Keep the local redirect entries for development.
+4. Open `https://flealmeida.github.io/gymnote/` after deployment succeeds.
 
 ## Project layout
 
 - `src/domain.ts`: dates, input validation, daily upserts, history calculations.
-- `src/storage.ts`: transactional IndexedDB storage.
+- `src/storage.ts`: preserved IndexedDB data used only for importing the original prototype history.
+- `src/supabase.ts`, `src/Root.tsx`: Supabase browser client and account/session boundaries.
+- `src/cloudRepository.ts`: private account persistence, image uploads and local import.
 - `src/catalog.ts`, `src/catalogSync.ts`: folder-based catalog and non-destructive reconciliation with stored exercises.
 - `src/history.ts`: history ordering, date validation, week navigation, selected-day and dated-entry helpers.
 - `src/App.tsx`, `src/components/`: training, history, logging and management UI.
 - `docs/gym-note-design.md`: approved scope and design decisions.
 
-The former Expo app and exercise dataset were removed. The repository Git history and all original files in Images were preserved. Nothing has been pushed or published.
+The former Expo app and exercise dataset were removed. The repository Git history and supplied Images were preserved. The app is maintained on the `codex/gym-note-prototype` branch at `flealmeida/gymnote`.

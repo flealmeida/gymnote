@@ -18,6 +18,12 @@ export function createRepository(name = 'gym-note-v1') {
     },
   });
   return {
+    async hasImportedHistory(): Promise<boolean> {
+      return (await (await database).get('settings', 'history-imported')) === true;
+    },
+    async markHistoryImported(): Promise<void> {
+      await (await database).put('settings', true, 'history-imported');
+    },
     async load(seed: Exercise[]): Promise<Snapshot> {
       const db = await database;
       // One transaction keeps concurrent first loads from seeding over user edits.

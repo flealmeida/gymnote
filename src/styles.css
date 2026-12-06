@@ -35,6 +35,25 @@ svg { flex-shrink: 0; }
 .soft { color: var(--soft); }
 .small { font-size: 12px; }
 .full-width { width: 100%; }
+.auth-screen { max-width: 460px; padding-bottom: 36px; }
+.auth-screen > .brand { margin: 12px 0 32px; }
+.auth-panel { border-radius: 28px; padding: 26px 22px; background: rgb(26 12 18 / .7); }
+.auth-panel h1 { margin-top: 12px; font-size: 34px; }
+.auth-intro { margin-top: 14px; font-size: 14px; line-height: 1.6; }
+.auth-switch { display: flex; padding: 5px; gap: 5px; background: rgb(255 226 210 / .05); border-radius: 50px; margin-top: 24px; }
+.auth-switch button { flex: 1; background: transparent; border-radius: 50px; min-height: 48px; font-size: 14px; }
+.auth-switch button[aria-pressed="true"] { color: var(--background); background: var(--accent); }
+.auth-panel .editor-form { margin-top: 24px; }
+.auth-panel input { font-size: 16px; min-height: 52px; }
+.password-field { position: relative; }
+.password-field input { padding-right: 58px; }
+.password-field .icon-button { position: absolute; right: 6px; top: 12px; background: transparent; color: var(--soft); width: 44px; }
+.auth-panel #password-help { display: block; margin-top: 8px; }
+.auth-help { display: flex; margin: 12px auto 0; }
+.auth-message { color: var(--soft); font-size: 14px; line-height: 1.6; }
+.account-email { margin-top: 12px; overflow-wrap: anywhere; }
+.account-import { margin: 20px 0; padding: 16px; border: 1px solid var(--line); border-radius: 20px; line-height: 1.6; }
+.device-import-notice { width: 100%; padding: 14px 18px; border-radius: 20px; text-align: left; display: flex; align-items: center; justify-content: space-between; gap: 16px; font-size: 13px; margin-bottom: 16px; }
 .app-shell { width: min(100% - 40px, 680px); margin: 0 auto; padding-top: max(23px, env(safe-area-inset-top)); padding-bottom: calc(132px + env(safe-area-inset-bottom)); }
 .brand-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 36px; }
 .brand { display: inline-flex; align-items: center; min-height: 44px; font-size: 16px; letter-spacing: -.6px; font-weight: 500; }
