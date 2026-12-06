@@ -35,6 +35,8 @@ The production build includes a PWA manifest and app icons. Offline app loading 
 - Training splits show executed exercises by recency first, then unlogged favorites and the remaining exercises. Recorded-today cards have a stronger background; last values and Tap to log are centered.
 - Add/edit exercises, upload images, and reorder with the Manage action.
 - Email/password signup and login, email confirmation, password recovery, profile-name editing and sign out.
+- Keep several accounts signed in on the same browser. Open another account from the avatar, then switch with the account pills at the top or inside the profile menu. Each account has a separate Supabase client and SDK session-storage key. The selected account is remembered per tab; signing out affects only that account.
+- The simplified profile shows email, Edit name, Change password (current + new password), Open another account, and Sign out. Optional device-history import is available from the home notice with a separate confirmation. The avatar always sits beside the brand; the home screen greets the user without a Pick your split title.
 - Private account data in Supabase: logs, favorites, ordering, edited exercises and uploaded images. The app reloads account data on opening and when returning to the tab, without interrupting an open logging form.
 - Optional device-history import from the original IndexedDB prototype. Existing cloud entries win date conflicts; local customizations merge into unchanged catalog defaults. Original device records remain intact. No fabricated training history.
 
@@ -62,6 +64,7 @@ The workflow `.github/workflows/pages.yml` tests, builds and deploys this branch
 - `src/domain.ts`: dates, input validation, daily upserts, history calculations.
 - `src/storage.ts`: preserved IndexedDB data used only for importing the original prototype history.
 - `src/supabase.ts`, `src/Root.tsx`: Supabase browser client and account/session boundaries.
+- `src/accountSessions.ts`, `src/authRedirect.ts`: independent account sessions, per-tab selection, cross-tab registry updates and account-specific email callbacks. The original default-key session is preserved on upgrade. The registry stores slot identifiers only; the SDK owns access/refresh tokens. Duplicate sign-ins collapse to one account.
 - `src/cloudRepository.ts`: private account persistence, image uploads and local import.
 - `src/catalog.ts`, `src/catalogSync.ts`: folder-based catalog and non-destructive reconciliation with stored exercises.
 - `src/history.ts`: history ordering, date validation, week navigation, selected-day and dated-entry helpers.

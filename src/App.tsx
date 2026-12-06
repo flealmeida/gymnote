@@ -12,8 +12,14 @@ import { ProfileDialog } from './components/ProfileDialog';
 import { HistoryBrowser, initialHistoryView, type HistoryViewState } from './components/HistoryBrowser';
 import { DayLogDialog } from './components/DayLogDialog';
 import { EntryActions } from './components/EntryActions';
+import type { AccountOption } from './components/AccountSwitcher';
+import { ImportHistoryDialog } from './components/ImportHistoryDialog';
 
-export function App({ cloudRepository: repository, onSignOut }: { cloudRepository: CloudRepository; onSignOut: () => Promise<void> }) {
+export function App({ cloudRepository: repository, onSignOut, accounts, activeSlot, onSwitchAccount, onAddAccount, onChangePassword }: {
+  cloudRepository: CloudRepository; onSignOut: () => Promise<void>;
+  accounts: AccountOption[]; activeSlot: string; onSwitchAccount: (slot: string) => void; onAddAccount: () => void;
+  onChangePassword: (currentPassword: string, password: string) => Promise<void>;
+}) {
   const [data, setData] = useState<Snapshot | null>(null);
   const [loadError, setLoadError] = useState(false);
   const [hash, setHash] = useState(window.location.hash || '#/');
@@ -22,6 +28,7 @@ export function App({ cloudRepository: repository, onSignOut }: { cloudRepositor
   const [entryMenu, setEntryMenu] = useState<{ exercise: Exercise; log: Log } | null>(null);
   const [managing, setManaging] = useState<Split | null>(null);
   const [account, setAccount] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
   const [imageUrls, setImageUrls] = useState<Record<string, string>>({});
   const [today, setToday] = useState(localDate());
   const [message, setMessage] = useState('');
@@ -32,7 +39,7 @@ export function App({ cloudRepository: repository, onSignOut }: { cloudRepositor
   useEffect(() => {
     let active = true; let refreshing = false;
     const refresh = async () => {
-      if (document.hidden || refreshing || logging || managing || dayPicker || entryMenu || account || favoriting) return;
+      if (document.hidden || refreshing || logging || managing || dayPicker || entryMenu || account || importOpen || favoriting) return;
       const version = revision.current; refreshing = true;
       try {
         const snapshot = await repository.load(CATALOG);
@@ -43,7 +50,7 @@ export function App({ cloudRepository: repository, onSignOut }: { cloudRepositor
     window.addEventListener('focus', refresh);
     document.addEventListener('visibilitychange', refresh);
     return () => { active = false; window.removeEventListener('focus', refresh); document.removeEventListener('visibilitychange', refresh); };
-  }, [repository, logging, managing, dayPicker, entryMenu, account, favoriting]);
+  }, [repository, logging, managing, dayPicker, entryMenu, account, importOpen, favoriting]);
   useEffect(() => {
     let active = true;
     const local = createRepository();
@@ -61,7 +68,7 @@ export function App({ cloudRepository: repository, onSignOut }: { cloudRepositor
     return () => { active = false; };
   }, [repository]);
   useEffect(() => {
-    const updateRoute = () => { setHash(window.location.hash || '#/'); setLogging(null); setManaging(null); setDayPicker(null); setEntryMenu(null); setAccount(false); window.scrollTo(0, 0); };
+    const updateRoute = () => { setHash(window.location.hash || '#/'); setLogging(null); setManaging(null); setDayPicker(null); setEntryMenu(null); setAccount(false); setImportOpen(false); window.scrollTo(0, 0); };
     const updateDay = () => setToday(localDate());
     window.addEventListener('hashchange', updateRoute);
     document.addEventListener('visibilitychange', updateDay);
@@ -146,14 +153,14 @@ export function App({ cloudRepository: repository, onSignOut }: { cloudRepositor
   return <>
     <a className="skip-link" href="#main" onClick={event => { event.preventDefault(); document.getElementById('main')?.focus(); }}>Skip to content</a>
     <main id="main" tabIndex={-1} className={`app-shell ${split ? 'split-screen' : ''}`}>
-      <div className={`brand-row ${historyIndex ? 'history-brand-row' : ''}`}><a className="brand" href="#/" aria-label="Gym Note home"><span className="brand-mark"><Dumbbell size={17} strokeWidth={1.8} /></span>gym note<span className="brand-dot">.</span></a>{historyIndex ? <button className="avatar" onClick={() => setAccount(true)} aria-label="Open your account">{initials}</button> : <span className="device-status"><span className="status-dot" /> Saved to your account</span>}</div>
+      <div className="brand-row"><a className="brand" href="#/" aria-label="Gym Note home"><span className="brand-mark"><Dumbbell size={17} strokeWidth={1.8} /></span>gym note<span className="brand-dot">.</span></a><button className="avatar" onClick={() => setAccount(true)} aria-label="Open your account">{initials}</button></div>
       {!historyIndex && <header className="page-header"><div className="heading-text">
-        {split ? <><a className="back-link" href="#/"><ChevronLeft size={17} /> Splits</a><h1>{split}</h1></> : historyExercise ? <><a className="back-link" href="#/history"><ChevronLeft size={17} /> History</a><h1 className="exercise-title">{historyExercise.name}</h1></> : <><p className="greeting">Hi, {profile.name.trim().split(/\s+/)[0]}</p><h1>Pick your split<span className="accent-dot">.</span></h1></>}
-      </div><div className="header-actions"><button className="avatar" onClick={() => setAccount(true)} aria-label="Open your account">{initials}</button></div></header>}
+        {split ? <><a className="back-link" href="#/"><ChevronLeft size={17} /> Splits</a><h1>{split}</h1></> : historyExercise ? <><a className="back-link" href="#/history"><ChevronLeft size={17} /> History</a><h1 className="exercise-title">{historyExercise.name}</h1></> : <h1 className="home-greeting">Hi, {profile.name.trim().split(/\s+/)[0]}</h1>}
+      </div></header>}
       {historyIndex && <h1 className="sr-only">History</h1>}
 
       {!split && !historyTab && <>
-        {deviceData && <button className="device-import-notice glass" onClick={() => setAccount(true)}>Your device history is ready to import <ChevronRight size={17} /></button>}
+        {deviceData && <button className="device-import-notice glass" onClick={() => setImportOpen(true)}>Your device history is ready to import <ChevronRight size={17} /></button>}
         <a className="session-hero" href={`#/split/${recentSplit ?? SPLITS[0]}`}><div><span className="hero-caption">{recentSplit ? 'Last session' : 'Your next session'}</span><h2>{recentSplit ?? 'Keep it simple.'}</h2><p>{recent ? daysAgo(recent.date) : 'Two numbers. Then get on with your day.'}</p></div><span className="hero-action" aria-hidden="true"><ArrowUpRight size={25} /></span></a>
         <div className="section-heading home-section-heading"><h2>Your splits</h2><span className="muted small">Go at your own pace.</span></div>
         <div className="split-list">{SPLITS.map(name => { const last = lastForSplit(name); const count = activeExercises.filter(ex => ex.split === name).length; return <a className="split-pill glass" href={`#/split/${name}`} key={name}><span className="split-pill-main"><strong>{name}</strong><span>{count} {count === 1 ? 'exercise' : 'exercises'}</span></span><span className="split-recency">{last ? daysAgo(last.date) : 'Not logged yet'}<ChevronRight size={17} /></span></a>; })}</div>
@@ -183,6 +190,7 @@ export function App({ cloudRepository: repository, onSignOut }: { cloudRepositor
     {dayPicker && !logging && <DayLogDialog date={dayPicker.date} split={dayPicker.split} exercises={data.exercises} logs={logs} user={profile.id} images={imageUrls} onClose={() => setDayPicker(null)} onSplit={split => setDayPicker(previous => previous ? { ...previous, split } : previous)} onExercise={exercise => setLogging({ exercise, allowDate: true, initialDate: dayPicker.date })} />}
     {entryMenu && <EntryActions exercise={entryMenu.exercise} log={entryMenu.log} onClose={() => setEntryMenu(null)} onEdit={() => { setLogging({ exercise: entryMenu.exercise, allowDate: true, initialDate: entryMenu.log.date, dateReadOnly: true }); setEntryMenu(null); }} onDelete={() => deleteEntry(entryMenu.log)} />}
     {managing && <ManageDialog split={managing} exercises={data.exercises} images={imageUrls} onClose={() => setManaging(null)} onSave={saveExercise} onReorder={saveOrder} />}
-    {account && <ProfileDialog profile={profile} onClose={() => setAccount(false)} onSave={saveProfile} onSignOut={onSignOut} onImport={deviceData ? importDeviceData : undefined} />}
+    {account && <ProfileDialog profile={profile} onClose={() => setAccount(false)} onSave={saveProfile} onSignOut={onSignOut} accounts={accounts} activeSlot={activeSlot} onSwitch={onSwitchAccount} onAddAccount={onAddAccount} onChangePassword={onChangePassword} />}
+    {importOpen && <ImportHistoryDialog email={profile.email} onImport={importDeviceData} onClose={() => setImportOpen(false)} />}
   </>;
 }
