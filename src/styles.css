@@ -35,10 +35,10 @@ svg { flex-shrink: 0; }
 .soft { color: var(--soft); }
 .small { font-size: 12px; }
 .full-width { width: 100%; }
-.brand-with-logo { gap: 5px; }
-.brand-with-logo img { display: block; object-fit: contain; border-radius: 5px; }
-.brand-symbol { width: 44px; height: 31px; }
-.brand-wordmark { width: 135px; height: 33px; }
+.brand-with-logo { gap: 10px; }
+.brand-with-logo img { display: block; object-fit: contain; }
+.brand-symbol { width: 46px; height: 32px; }
+.brand-wordmark { width: 135px; height: 25px; }
 .create-custom-split { text-align: left; border-style: dashed; color: var(--soft); }
 .create-custom-split .split-pill-main > span { color: var(--muted); }
 .custom-split-dialog { width: min(calc(100% - 32px), 540px); }
@@ -65,7 +65,9 @@ svg { flex-shrink: 0; }
 .account-chip.selected { border-color: var(--accent); background: rgb(109 38 31 / .7); }
 .account-chip-initial { flex: 0 0 32px; width: 32px; height: 32px; display: grid; place-items: center; background: var(--depth); color: var(--text); border-radius: 50%; }
 .account-chip.selected .account-chip-initial { background: var(--accent); color: var(--background); }
-.account-switcher-compact { width: 100%; padding: 0 0 16px; margin-bottom: 12px; }
+.account-switcher-compact { flex-direction: column; overflow: visible; width: 100%; padding: 0 0 16px; margin-bottom: 12px; }
+.account-switcher-compact .account-chip { width: 100%; max-width: none; text-align: left; }
+.account-switcher-compact .account-chip > span:last-child { white-space: normal; overflow-wrap: anywhere; min-width: 0; }
 .profile-dialog { padding-top: 54px; }
 .profile-email { font-size: 22px; letter-spacing: -.6px; overflow-wrap: anywhere; padding-right: 14px; }
 .profile-actions { display: grid; gap: 4px; margin-top: 24px; }
@@ -108,14 +110,14 @@ svg { flex-shrink: 0; }
 .heading-text { min-width: 0; }
 .greeting { color: var(--muted); font-size: 15px; margin-bottom: 8px; letter-spacing: -.2px; }
 .accent-dot { color: var(--accent); }
-.avatar { flex: 0 0 48px; width: 48px; height: 48px; display: grid; place-items: center; background: var(--accent); border: 1px solid rgb(255 226 210 / .1); color: var(--background); border-radius: 50%; font-size: 16px; font-weight: 600; }
+.avatar { flex: 0 0 48px; width: 48px; height: 48px; display: grid; place-items: center; background: var(--accent); border: 1px solid rgb(255 226 210 / .1); color: var(--background); border-radius: 50%; font-size: 24px; font-weight: 600; }
 .avatar:hover { background: var(--soft); }
 .glass { background: rgb(255 226 210 / .045); border: 1px solid var(--line); }
-.session-hero { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 24px; min-height: 148px; background: var(--accent); border-radius: 26px; color: var(--background); overflow: hidden; }
+.session-hero { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 24px; min-height: 104px; background: var(--accent); border-radius: 26px; color: var(--background); overflow: hidden; }
 .session-hero::after { content: ""; width: 150px; height: 150px; border: 1px solid rgb(26 12 18 / .08); position: absolute; right: -40px; top: -50px; border-radius: 50%; pointer-events: none; }
-.hero-caption { display: block; font-size: 13px; margin-bottom: 7px; }
-.session-hero h2 { font-size: 29px; font-weight: 500; letter-spacing: -1px; line-height: 1.2; }
-.session-hero p { font-size: 12px; margin-top: 9px; max-width: 250px; line-height: 1.5; }
+.hero-caption { display: block; font-size: 13px; margin-bottom: 4px; }
+.session-hero h2 { font-size: 26px; font-weight: 500; letter-spacing: -1px; line-height: 1.2; }
+.session-hero p { font-size: 12px; margin-top: 4px; max-width: 250px; line-height: 1.5; }
 .hero-action { height: 46px; width: 46px; border-radius: 50%; display: grid; place-items: center; flex-shrink: 0; background: var(--background); color: var(--text); }
 .session-hero:hover .hero-action { color: var(--soft); }
 .section-heading { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px; }
@@ -321,8 +323,8 @@ dialog h1 { font-size: 27px; letter-spacing: -.8px; line-height: 1.17; padding-r
   .brand-row { margin-bottom: 43px; }
   .page-header { margin-bottom: 30px; }
   .avatar { width: 54px; height: 54px; flex-basis: 54px; }
-  .session-hero { min-height: 165px; padding: 28px 32px; }
-  .session-hero h2 { font-size: 35px; }
+  .session-hero { min-height: 116px; padding: 17px 32px; }
+  .session-hero h2 { font-size: 30px; }
   .session-hero p { max-width: none; }
   .hero-action { width: 54px; height: 54px; }
   .split-pill { min-height: 93px; padding: 22px 28px; }

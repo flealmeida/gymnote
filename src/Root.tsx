@@ -3,7 +3,6 @@ import { createSessionClient, hasSupabaseConfig } from './supabase';
 import { ACCOUNT_REGISTRY, createAccountManager } from './accountSessions';
 import { createCloudRepository } from './cloudRepository';
 import { AuthScreen } from './components/AuthScreen';
-import { AccountSwitcher } from './components/AccountSwitcher';
 const App = lazy(() => import('./App').then(module => ({ default: module.App })));
 const params = new URLSearchParams(window.location.search);
 const hasCallback = params.has('code') || params.has('error') || /(?:access_token|error)=/.test(window.location.hash);
@@ -34,7 +33,6 @@ function AccountRoot() {
   const choices = state.accounts.map(account => ({ slot: account.slot, email: account.user.email ?? 'Account' }));
   return <>
     {state.error && <p className="auth-root-error form-error" role="alert">{state.error}</p>}
-    <AccountSwitcher accounts={choices} activeSlot={active.slot} onSwitch={accounts.switchAccount} />
     <Suspense fallback={<main className="app-shell loading-screen"><h1>Opening your account…</h1></main>}>
       <App key={`${active.slot}:${active.user.id}`} cloudRepository={repository} onSignOut={accounts.signOut}
         accounts={choices} activeSlot={active.slot} onSwitchAccount={accounts.switchAccount} onAddAccount={accounts.addAccount}

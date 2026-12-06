@@ -27,7 +27,7 @@ The production build includes a PWA manifest and app icons. Offline app loading 
 
 - Splits and exercises follow the `Images` folders: Arms (6), Back (13), Chest (6), Core (6), Glutes (11), Legs (7), Shoulders (8).
 - Create custom split at the end of the list combines existing exercises from any source split. Search or filter the picker; Edit split changes its name and selection. Custom splits are private, synced lists of references: each exercise keeps the same history, favorite and daily entry wherever it appears. Custom splits also appear in history and the calendar's dated logger.
-- The supplied symbol and wordmark are used unchanged in the header and login, with the symbol framing the app icon.
+- The supplied symbol and wordmark have transparent SVG outlines in the header and login, with no embedded bitmap/background. The app icon uses the same vector symbol and transparent PNG launcher fallbacks; original supplied PNGs remain preserved.
 - One record per exercise per device-local calendar date. Save again to update today's entry.
 - Previous session reference, exercise history, personal best, daily-session count and weight chart.
 - History split tabs default to the latest trained split, with the most recently performed exercises first. The calendar button opens a horizontally scrollable week; a selected day shows all its logged exercises across splits.
@@ -37,7 +37,7 @@ The production build includes a PWA manifest and app icons. Offline app loading 
 - Training splits show executed exercises by recency first, then unlogged favorites and the remaining exercises. Recorded-today cards have a stronger background; last values and Tap to log are centered.
 - Add/edit exercises, upload images, and reorder with the Manage action.
 - Email/password signup and login, email confirmation, password recovery, profile-name editing and sign out.
-- Keep several accounts signed in on the same browser. Open another account from the avatar, then switch with the account pills at the top or inside the profile menu. Each account has a separate Supabase client and SDK session-storage key. The selected account is remembered per tab; signing out affects only that account.
+- Keep several accounts signed in on the same browser. Open another account from the avatar, then switch with the vertically stacked account buttons inside the profile menu. Account buttons are not shown above the page header. Each account has a separate Supabase client and SDK session-storage key. The selected account is remembered per tab; signing out affects only that account.
 - The simplified profile shows email, Edit name, Change password (current + new password), Open another account, and Sign out. The avatar always sits beside the brand; the home screen greets the user without a Pick your split title.
 - Private account data in Supabase: logs, favorites, ordering, edited exercises and uploaded images. The app reloads account data on opening and when returning to the tab, without interrupting an open logging form.
 - The obsolete device-history import notice and dialog have been removed. Original IndexedDB records remain intact; no fabricated training history is added.
