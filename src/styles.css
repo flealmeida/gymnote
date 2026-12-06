@@ -8,8 +8,11 @@
 * { box-sizing: border-box; }
 html { min-width: 320px; min-height: 100%; scrollbar-gutter: stable; scroll-padding-bottom: 120px; }
 body { margin: 0; min-height: 100dvh; isolation: isolate; }
-body::before { content: ""; position: fixed; inset: -18px; pointer-events: none; z-index: -2; background: url('/gym-background.png') center / cover no-repeat; filter: blur(8px) brightness(.65) saturate(.7); }
-body::after { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: -1; background: linear-gradient(180deg, rgb(26 12 18 / .62), rgb(26 12 18 / .76)); }
+/* Keep decorative layers at the large viewport height: mobile toolbar changes
+   must not resize/recenter the cover image or its shading during scrolling.
+   vh is the fallback; lvh remains stable as the browser bars collapse/expand. */
+body::before { content: ""; position: fixed; inset: -18px -18px auto; height: calc(100vh + 36px); height: calc(100lvh + 36px); pointer-events: none; z-index: -2; background: url('/gym-background.png') center / cover no-repeat; filter: blur(8px) brightness(.65) saturate(.7); }
+body::after { content: ""; position: fixed; inset: 0 0 auto; height: 100vh; height: 100lvh; pointer-events: none; z-index: -1; background: linear-gradient(180deg, rgb(26 12 18 / .62), rgb(26 12 18 / .76)); }
 button, input, select { font: inherit; }
 button, a, input, select { -webkit-tap-highlight-color: transparent; }
 button, a { touch-action: manipulation; }
