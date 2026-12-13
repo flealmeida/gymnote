@@ -35,7 +35,7 @@ The production build includes a PWA manifest and app icons. Offline app loading 
 - The calendar's + opens the current splits and lets you log several exercises for the selected date, keeping that date and split after each save.
 - Hold an entry (or use its visible … button/right-click) in calendar or exercise history to edit or delete it. Editing keeps the original date; deletion requires confirmation and only removes that dated entry.
 - Training splits show executed exercises by recency first, then unlogged favorites and the remaining exercises. Recorded-today rows have a stronger background.
-- The approved compact design uses full-width exercise rows with 60px images and readable 13px last values, aligned beside each exercise name. Home explicitly offers Log [split], while first-use users choose from the split list. Background shading is quieter and retains the stable mobile viewport sizing.
+- Exercises use a three-column grid on phones and desktop, with uncropped images, complete wrapping names, centered last values and 44px favorite targets. Home explicitly offers Log [split], while first-use users choose from the split list. Background shading is quieter and retains the stable mobile viewport sizing.
 - View history preserves the current form's draft in memory and shows Back to log. Returning restores kg/reps, the selected date and any date-edit lock. Cancel and successful save clear the active draft; switching accounts unmounts the per-account state. New records remain blank and saved records prefill only when editing.
 - Add/edit exercises, upload images, and reorder with the Manage action.
 - Email/password signup and login, email confirmation, password recovery, profile-name editing and sign out.
