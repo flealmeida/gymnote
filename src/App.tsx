@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowUpRight, Check, ChevronLeft, ChevronRight, Dumbbell, History as HistoryIcon, Plus, SlidersHorizontal, Star } from 'lucide-react';
+import { ArrowUpRight, Check, ChevronLeft, ChevronRight, Dumbbell, History as HistoryIcon, LayoutGrid, List, Plus, SlidersHorizontal, Star } from 'lucide-react';
 import { CATALOG, SPLITS } from './catalog';
 import { daysAgo, latestLog, localDate, sortedExercises, upsertLog, workoutExercises, type Exercise, type Log, type Profile, type Snapshot, type Split, type CustomSplit } from './domain';
 import type { CloudRepository } from './cloudRepository';
@@ -15,6 +15,7 @@ import type { AccountOption } from './components/AccountSwitcher';
 import { CustomSplitDialog } from './components/CustomSplitDialog';
 import { Brand } from './components/Brand';
 import { customSplitKey, splitOptions } from './customSplits';
+import { readExerciseView, saveExerciseView, type ExerciseView } from './exerciseView';
 
 type LoggingTarget = { exercise: Exercise; allowDate?: boolean; initialDate?: string; dateReadOnly?: boolean; draft?: LogDraft };
 
@@ -38,6 +39,8 @@ export function App({ cloudRepository: repository, onSignOut, accounts, activeSl
   const [message, setMessage] = useState('');
   const [historyView, setHistoryView] = useState<HistoryViewState>(initialHistoryView);
   const [favoriting, setFavoriting] = useState<string | null>(null);
+  const [exerciseView, setExerciseView] = useState<ExerciseView>('grid');
+  useEffect(() => { if (data?.profile.id) setExerciseView(readExerciseView(data.profile.id)); }, [data?.profile.id]);
   const revision = useRef(0);
   const mounted = useRef(true);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
@@ -171,8 +174,8 @@ export function App({ cloudRepository: repository, onSignOut, accounts, activeSl
       </>}
 
       {split && <>
-        <div className="split-subheader"><p className="muted">Tap what you did today.</p><button className="text-button manage-trigger" onClick={() => customSplit ? setCustomEditor({ value: customSplit }) : setManaging(split)}><SlidersHorizontal size={15} /> {customSplit ? 'Edit split' : 'Manage'}</button></div>
-        {workoutExercises(data.exercises, split, logs, profile.id, customs).length ? <div className="exercise-grid">{workoutExercises(data.exercises, split, logs, profile.id, customs).map((exercise, index) => {
+        <div className="split-subheader exercise-toolbar"><div className="exercise-view-toggle" role="group" aria-label="Exercise view">{(['grid', 'list'] as const).map(view => <button key={view} type="button" className="icon-button exercise-view-button" aria-label={view === 'grid' ? 'Grid view' : 'List view'} title={view === 'grid' ? 'Grid view' : 'List view'} aria-pressed={exerciseView === view} onClick={() => { setExerciseView(view); saveExerciseView(profile.id, view); }}>{view === 'grid' ? <LayoutGrid size={19} aria-hidden="true" /> : <List size={20} aria-hidden="true" />}</button>)}</div><button type="button" className="icon-button exercise-manage" aria-label={customSplit ? 'Edit split' : 'Manage exercises'} title={customSplit ? 'Edit split' : 'Manage exercises'} onClick={() => customSplit ? setCustomEditor({ value: customSplit }) : setManaging(split)}><SlidersHorizontal size={19} aria-hidden="true" /></button></div>
+        {workoutExercises(data.exercises, split, logs, profile.id, customs).length ? <div className={`exercise-grid ${exerciseView === 'list' ? 'is-list' : ''}`}>{workoutExercises(data.exercises, split, logs, profile.id, customs).map((exercise, index) => {
           const last = latest(exercise.id); const loggedToday = last?.date === today;
           return <article className={`exercise-card glass ${loggedToday ? 'logged-today' : ''}`} key={exercise.id}>
             <button type="button" className="exercise-log" onClick={() => setLogging({ exercise })} aria-label={`${exercise.name}. ${loggedToday ? 'Today' : last ? 'Last' : 'No entries yet'}${last ? `: ${last.max_kg} kilograms, ${last.reps} reps` : ''}. ${loggedToday ? 'Edit entry' : 'Log exercise'}.`}><ExerciseImage exercise={exercise} images={imageUrls} eager={index < 6} /><span className="exercise-name">{exercise.name}</span><span className={`exercise-last ${loggedToday ? 'soft' : ''}`}><span className="exercise-status">{loggedToday && <Check size={12} />}{last ? loggedToday ? 'Today' : 'Last' : 'Tap to log'}</span>{last && <span className="exercise-value">{last.max_kg} kg × {last.reps}</span>}</span></button>
