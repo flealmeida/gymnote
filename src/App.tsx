@@ -157,12 +157,14 @@ export function App({ cloudRepository: repository, onSignOut, accounts, activeSl
     setLogging(null); window.location.hash = `/history/${logging.exercise.id}`;
   };
 
+  const viewControls = split ? <div className="exercise-toolbar"><div className="exercise-view-toggle" role="group" aria-label="Exercise view">{(['grid', 'list'] as const).map(view => <button key={view} type="button" className="icon-button exercise-view-button" aria-label={view === 'grid' ? 'Grid view' : 'List view'} title={view === 'grid' ? 'Grid view' : 'List view'} aria-pressed={exerciseView === view} onClick={() => { setExerciseView(view); saveExerciseView(profile.id, view); }}>{view === 'grid' ? <LayoutGrid size={16} aria-hidden="true" /> : <List size={17} aria-hidden="true" />}</button>)}</div><button type="button" className="icon-button exercise-manage" aria-label={customSplit ? 'Edit split' : 'Manage exercises'} title={customSplit ? 'Edit split' : 'Manage exercises'} onClick={() => customSplit ? setCustomEditor({ value: customSplit }) : setManaging(split)}><SlidersHorizontal size={16} aria-hidden="true" /></button></div> : null;
+
   return <>
     <a className="skip-link" href="#main" onClick={event => { event.preventDefault(); document.getElementById('main')?.focus(); }}>Skip to content</a>
     <main id="main" tabIndex={-1} className={`app-shell ${split ? 'split-screen' : ''}`}>
       <div className="brand-row"><Brand home /><button className="avatar" onClick={() => setAccount(true)} aria-label="Open your account">{initials}</button></div>
       {!historyIndex && <header className="page-header"><div className="heading-text">
-        {split ? <><a className="back-link" href="#/"><ChevronLeft size={17} /> Splits</a><h1>{splitName}</h1></> : historyExercise ? <><a className="back-link" href="#/history"><ChevronLeft size={17} /> History</a><h1 className="exercise-title">{historyExercise.name}</h1></> : <h1 className="home-greeting">Hi, {profile.name.trim().split(/\s+/)[0]}</h1>}
+        {split ? <><a className="back-link" href="#/"><ChevronLeft size={17} /> Splits</a><div className="split-title-row"><h1>{splitName}</h1>{viewControls}</div></> : historyExercise ? <><a className="back-link" href="#/history"><ChevronLeft size={17} /> History</a><h1 className="exercise-title">{historyExercise.name}</h1></> : <h1 className="home-greeting">Hi, {profile.name.trim().split(/\s+/)[0]}</h1>}
       </div></header>}
       {historyIndex && <h1 className="sr-only">History</h1>}
 
@@ -174,7 +176,6 @@ export function App({ cloudRepository: repository, onSignOut, accounts, activeSl
       </>}
 
       {split && <>
-        <div className="split-subheader exercise-toolbar"><div className="exercise-view-toggle" role="group" aria-label="Exercise view">{(['grid', 'list'] as const).map(view => <button key={view} type="button" className="icon-button exercise-view-button" aria-label={view === 'grid' ? 'Grid view' : 'List view'} title={view === 'grid' ? 'Grid view' : 'List view'} aria-pressed={exerciseView === view} onClick={() => { setExerciseView(view); saveExerciseView(profile.id, view); }}>{view === 'grid' ? <LayoutGrid size={19} aria-hidden="true" /> : <List size={20} aria-hidden="true" />}</button>)}</div><button type="button" className="icon-button exercise-manage" aria-label={customSplit ? 'Edit split' : 'Manage exercises'} title={customSplit ? 'Edit split' : 'Manage exercises'} onClick={() => customSplit ? setCustomEditor({ value: customSplit }) : setManaging(split)}><SlidersHorizontal size={19} aria-hidden="true" /></button></div>
         {workoutExercises(data.exercises, split, logs, profile.id, customs).length ? <div className={`exercise-grid ${exerciseView === 'list' ? 'is-list' : ''}`}>{workoutExercises(data.exercises, split, logs, profile.id, customs).map((exercise, index) => {
           const last = latest(exercise.id); const loggedToday = last?.date === today;
           return <article className={`exercise-card glass ${loggedToday ? 'logged-today' : ''}`} key={exercise.id}>
