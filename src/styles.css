@@ -384,6 +384,7 @@ input { caret-color:#F15A3A; }
 .calendar-day.selected:hover, .calendar-add-entry:hover, .auth-switch button[aria-pressed="true"]:hover {
   color:var(--text); background:var(--button-glass-hover), rgb(109 38 31 / .84);
 }
+.bottom-nav a.active, .avatar::before, .hero-action { border-color:transparent; box-shadow:none; }
 @media (forced-colors:active) {
   .exercise-view-button[aria-pressed="true"] { outline:2px solid Highlight; }
   .bottom-nav a.active, .avatar, .avatar::before, .primary, .hero-action,
