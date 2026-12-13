@@ -5,17 +5,19 @@ import { entryForDate, shiftDate, validateLogDate } from '../history';
 import { Dialog } from './Dialog';
 import { ExerciseImage } from './ExerciseImage';
 
-export function LogDialog({ exercise, logs, profile, images, onClose, onSave, onHistory, allowDate = false, initialDate, dateReadOnly = false }: {
+export interface LogDraft { kg: string; reps: string }
+export function LogDialog({ exercise, logs, profile, images, onClose, onSave, onHistory, allowDate = false, initialDate, dateReadOnly = false, initialDraft }: {
   exercise: Exercise; logs: Log[]; profile: Profile; images: Record<string, string>;
-  onClose: () => void; onSave: (log: Log) => Promise<void>; onHistory: () => void;
+  onClose: () => void; onSave: (log: Log) => Promise<void>; onHistory: (draft: LogDraft & { date: string }) => void;
+  initialDraft?: LogDraft;
   allowDate?: boolean;
   initialDate?: string; dateReadOnly?: boolean;
 }) {
   const today = localDate();
   const [selectedDate, setSelectedDate] = useState(initialDate ?? (allowDate ? shiftDate(today, -1) : today));
   const { current, previous } = entryForDate(logs, exercise.id, profile.id, selectedDate);
-  const [kg, setKg] = useState(current ? String(current.max_kg) : '');
-  const [reps, setReps] = useState(current ? String(current.reps) : '');
+  const [kg, setKg] = useState(initialDraft?.kg ?? (current ? String(current.max_kg) : ''));
+  const [reps, setReps] = useState(initialDraft?.reps ?? (current ? String(current.reps) : ''));
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   function changeDate(date: string) {
@@ -50,6 +52,6 @@ export function LogDialog({ exercise, logs, profile, images, onClose, onSave, on
       {error && <p className="form-error" role="alert" id="log-error">{error}</p>}
       <button className="primary save-button" disabled={saving} type="submit">{saving ? 'Saving…' : 'Save'}</button>
     </form>
-    <button className="text-button history-link" type="button" onClick={onHistory}>View history <ChevronRight size={17} /></button>
+    <button className="text-button history-link" type="button" disabled={saving} onClick={() => onHistory({ date: selectedDate, kg, reps })}>View history <ChevronRight size={17} /></button>
   </Dialog>;
 }

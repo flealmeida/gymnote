@@ -5,7 +5,7 @@ import { daysAgo, latestLog, localDate, sortedExercises, upsertLog, workoutExerc
 import type { CloudRepository } from './cloudRepository';
 import { ExerciseImage } from './components/ExerciseImage';
 import { History } from './components/History';
-import { LogDialog } from './components/LogDialog';
+import { LogDialog, type LogDraft } from './components/LogDialog';
 import { ManageDialog } from './components/ManageDialog';
 import { ProfileDialog } from './components/ProfileDialog';
 import { HistoryBrowser, initialHistoryView, type HistoryViewState } from './components/HistoryBrowser';
@@ -16,6 +16,8 @@ import { CustomSplitDialog } from './components/CustomSplitDialog';
 import { Brand } from './components/Brand';
 import { customSplitKey, splitOptions } from './customSplits';
 
+type LoggingTarget = { exercise: Exercise; allowDate?: boolean; initialDate?: string; dateReadOnly?: boolean; draft?: LogDraft };
+
 export function App({ cloudRepository: repository, onSignOut, accounts, activeSlot, onSwitchAccount, onAddAccount, onChangePassword }: {
   cloudRepository: CloudRepository; onSignOut: () => Promise<void>;
   accounts: AccountOption[]; activeSlot: string; onSwitchAccount: (slot: string) => void; onAddAccount: () => void;
@@ -24,7 +26,8 @@ export function App({ cloudRepository: repository, onSignOut, accounts, activeSl
   const [data, setData] = useState<Snapshot | null>(null);
   const [loadError, setLoadError] = useState(false);
   const [hash, setHash] = useState(window.location.hash || '#/');
-  const [logging, setLogging] = useState<{ exercise: Exercise; allowDate?: boolean; initialDate?: string; dateReadOnly?: boolean } | null>(null);
+  const [logging, setLogging] = useState<LoggingTarget | null>(null);
+  const [returnToLog, setReturnToLog] = useState<LoggingTarget | null>(null);
   const [dayPicker, setDayPicker] = useState<{ date: string; split: Split | null } | null>(null);
   const [entryMenu, setEntryMenu] = useState<{ exercise: Exercise; log: Log } | null>(null);
   const [managing, setManaging] = useState<Split | null>(null);
@@ -98,6 +101,7 @@ export function App({ cloudRepository: repository, onSignOut, accounts, activeSl
   };
   const recent = latestLog(logs.filter(log => activeExercises.some(ex => ex.id === log.exercise_id)));
   const recentSplit = recent ? activeExercises.find(ex => ex.id === recent.exercise_id)?.split : undefined;
+  const SessionSummary = recentSplit ? 'a' : 'section';
 
   async function saveLog(log: Log) {
     const saved = { ...log, updated_at: new Date().toISOString() };
@@ -105,7 +109,7 @@ export function App({ cloudRepository: repository, onSignOut, accounts, activeSl
     catch { throw new Error('Could not save. Check your connection and try again. Your values are still here.'); }
     revision.current++;
     setData(previous => previous ? { ...previous, logs: upsertLog(previous.logs, saved) } : previous);
-    setLogging(null); setToday(localDate()); setMessage('Saved. You’re good to go.');
+    setLogging(null); setReturnToLog(null); setToday(localDate()); setMessage('Saved. You’re good to go.');
   }
   async function saveExercise(exercise: Exercise, image?: Blob) {
     const saved = await repository.saveExercise(exercise, image);
@@ -144,7 +148,11 @@ export function App({ cloudRepository: repository, onSignOut, accounts, activeSl
     } catch { setMessage('Could not save your favorite. Please try again.'); }
     finally { setFavoriting(null); }
   }
-  const openHistory = (exercise: Exercise) => { setLogging(null); window.location.hash = `/history/${exercise.id}`; };
+  const openHistory = (draft: LogDraft & { date: string }) => {
+    if (!logging) return;
+    setReturnToLog({ ...logging, initialDate: draft.date, draft: { kg: draft.kg, reps: draft.reps } });
+    setLogging(null); window.location.hash = `/history/${logging.exercise.id}`;
+  };
 
   return <>
     <a className="skip-link" href="#main" onClick={event => { event.preventDefault(); document.getElementById('main')?.focus(); }}>Skip to content</a>
@@ -156,7 +164,7 @@ export function App({ cloudRepository: repository, onSignOut, accounts, activeSl
       {historyIndex && <h1 className="sr-only">History</h1>}
 
       {!split && !historyTab && <>
-        <a className="session-hero" href={`#/split/${recentSplit ?? SPLITS[0]}`}><div><span className="hero-caption">{recentSplit ? 'Last session' : 'Your next session'}</span><h2>{recentSplit ?? 'Keep it simple.'}</h2><p>{recent ? daysAgo(recent.date) : 'Two numbers. Then get on with your day.'}</p></div><span className="hero-action" aria-hidden="true"><ArrowUpRight size={25} /></span></a>
+        <SessionSummary className="session-hero" {...(recentSplit ? { href: `#/split/${recentSplit}` } : {})}><div><span className="hero-caption">{recent ? `Last session · ${daysAgo(recent.date)}` : 'Your gym note'}</span><h2>{recentSplit ? `Log ${recentSplit}` : 'Choose your split'}</h2><p>Only the exercises you did.</p></div>{recentSplit && <span className="hero-action" aria-hidden="true"><ArrowUpRight size={25} /></span>}</SessionSummary>
         <div className="section-heading home-section-heading"><h2>Your splits</h2><span className="muted small">Go at your own pace.</span></div>
         <div className="split-list">{choices.map(item => { const last = lastForSplit(item.key); const count = sortedExercises(data.exercises, item.key, customs).length; return <a className="split-pill glass" href={`#/split/${item.key}`} key={item.key}><span className="split-pill-main"><strong>{item.name}</strong><span>{count} {count === 1 ? 'exercise' : 'exercises'}</span></span><span className="split-recency">{last ? daysAgo(last.date) : 'Not logged yet'}<ChevronRight size={17} /></span></a>; })}<button type="button" className="split-pill glass create-custom-split" onClick={() => setCustomEditor({})}><span className="split-pill-main"><strong>Create custom split</strong><span>Choose exercises from any split</span></span><Plus size={22} /></button></div>
         <p className="quiet-footer">A gym log. Nothing more to keep up with.</p>
@@ -177,11 +185,12 @@ export function App({ cloudRepository: repository, onSignOut, accounts, activeSl
         {routeId && <p className="form-error">This exercise could not be found. Choose one below.</p>}
         <HistoryBrowser exercises={data.exercises} logs={logs} user={profile.id} images={imageUrls} state={historyView} setState={setHistoryView} onAddDate={date => setDayPicker({ date, split: null })} onEntryActions={(exercise, log) => setEntryMenu({ exercise, log })} customSplits={customs} />
       </>}
+      {historyExercise && returnToLog?.exercise.id === historyExercise.id && <button className="secondary draft-return" onClick={() => { setLogging(returnToLog); setReturnToLog(null); }}><ChevronLeft size={17} /> Back to log</button>}
       {historyExercise && <History exercise={historyExercise} logs={logs} user={profile.id} onLog={() => setLogging({ exercise: historyExercise })} onOldLog={() => setLogging({ exercise: historyExercise, allowDate: true })} onEntryActions={log => setEntryMenu({ exercise: historyExercise, log })} />}
     </main>
     <nav className="bottom-nav" aria-label="Primary"><a href="#/" className={!historyTab ? 'active' : ''} aria-current={!historyTab ? 'page' : undefined}><Dumbbell size={19} strokeWidth={1.7} /> Train</a><a href="#/history" onClick={() => { if (!historyTab) setHistoryView(initialHistoryView); }} className={historyTab ? 'active' : ''} aria-current={historyTab ? 'page' : undefined}><HistoryIcon size={19} strokeWidth={1.7} /> History</a></nav>
     <div className={`toast ${message ? 'visible' : ''}`} role="status">{message && <><Check size={16} />{message}</>}</div>
-    {logging && <LogDialog key={`${logging.exercise.id}:${logging.initialDate ?? 'new'}`} exercise={logging.exercise} allowDate={logging.allowDate} initialDate={logging.initialDate} dateReadOnly={logging.dateReadOnly} logs={logs} profile={profile} images={imageUrls} onClose={() => setLogging(null)} onSave={saveLog} onHistory={() => openHistory(logging.exercise)} />}
+    {logging && <LogDialog key={`${logging.exercise.id}:${logging.initialDate ?? 'new'}`} exercise={logging.exercise} allowDate={logging.allowDate} initialDate={logging.initialDate} initialDraft={logging.draft} dateReadOnly={logging.dateReadOnly} logs={logs} profile={profile} images={imageUrls} onClose={() => setLogging(null)} onSave={saveLog} onHistory={openHistory} />}
     {dayPicker && !logging && <DayLogDialog date={dayPicker.date} split={dayPicker.split} exercises={data.exercises} logs={logs} user={profile.id} images={imageUrls} onClose={() => setDayPicker(null)} onSplit={split => setDayPicker(previous => previous ? { ...previous, split } : previous)} onExercise={exercise => setLogging({ exercise, allowDate: true, initialDate: dayPicker.date })} customSplits={customs} />}
     {entryMenu && <EntryActions exercise={entryMenu.exercise} log={entryMenu.log} onClose={() => setEntryMenu(null)} onEdit={() => { setLogging({ exercise: entryMenu.exercise, allowDate: true, initialDate: entryMenu.log.date, dateReadOnly: true }); setEntryMenu(null); }} onDelete={() => deleteEntry(entryMenu.log)} />}
     {managing && <ManageDialog split={managing} exercises={data.exercises} images={imageUrls} onClose={() => setManaging(null)} onSave={saveExercise} onReorder={saveOrder} />}
