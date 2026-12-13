@@ -385,6 +385,9 @@ input { caret-color:#F15A3A; }
   color:var(--text); background:var(--button-glass-hover), rgb(109 38 31 / .84);
 }
 .bottom-nav a.active, .avatar::before, .hero-action { border-color:transparent; box-shadow:none; }
+@media (hover:hover) and (pointer:fine) {
+  .bottom-nav a.active:hover, .avatar:hover::before, .session-hero:hover .hero-action { border-color:rgb(255 155 119 / .55); }
+}
 @media (forced-colors:active) {
   .exercise-view-button[aria-pressed="true"] { outline:2px solid Highlight; }
   .bottom-nav a.active, .avatar, .avatar::before, .primary, .hero-action,
